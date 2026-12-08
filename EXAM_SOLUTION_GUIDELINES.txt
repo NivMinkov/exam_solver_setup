@@ -1,0 +1,947 @@
+=====================================================================
+ EXAM SOLUTION GUIDELINES  -  "Full Solution" (פתרון מלא) format
+ Portable instructions: copy this file into any course's exam folder
+ and give it to the AI assistant (or follow it yourself).
+
+ VERSION: rev G            DATE: 2026-12-08
+ Changes in rev G (vs rev F):
+   - Two more bracket cases for the RTL pass: a ")" that closes a
+     Hebrew parenthesis ends the isolate, and a "(" that opens one is
+     never pulled into the number before it. Vectors are never <u>.
+     (§9 "RTL PASS - REV G CASES")
+   - The last page never holds only the footer; no emoji symbols
+     (they become Type 3 fonts that Acrobat warns about); an automatic
+     QA script runs after every build and must report 0. (§9)
+   - Self-containment covers the data lines too: never "כמו בשאלה N",
+     even when the exam itself says "same system as question N". (§0)
+   - NEW: multiple-choice ("American") questions. (§2.j)
+   - NEW: documents built on top of the solutions (breakdowns,
+     practice marathons, the numbered formula sheet): a header and a
+     "עמוד X מתוך Y" footer on every page, a last-update date,
+     RELATIVE links to the solution PDFs that open in a new window at
+     the referenced sub-question, a red footer on the formula sheet,
+     and packing a folder to share. (§11)
+   - Files per exam: also one merged PDF. (§9 "Files")
+ Changes in rev F (vs rev E):
+   - More RTL-pass cases, found running the rev E pass on the 20
+     Semiconductors solutions: an English title is one isolate, not a
+     list; an aside in parentheses is split off its formula; a small
+     LTR box (badge) holding Hebrew is laid out RTL; target-table
+     sym/unit cells are LTR with Hebrew isolated; no bare "-" unit -
+     "(שרטוט)" / "(תשובה מילולית)" for rows that are not quantities;
+     arrows inside LTR containers are not mirrored. Plus how to find
+     regressions: a line-by-line diff against the previous build.
+     (§9 "RTL PASS - MORE CASES", 1 checklist line)
+ Changes in rev E (vs rev D):
+   - The RTL build pass, HARDENED. Rebuilding 116 Random Signals
+     questions with the rev D pass turned up a dozen cases where a
+     formula or a Hebrew sentence still came out reversed. Each one
+     was confirmed in the PDF and fixed in the pass itself: inline
+     tags swapped for placeholders, italic letters as an inline
+     element, geresh / quotes / glued hyphens / relation signs / ";"
+     kept on the Hebrew side, lists split into separate isolates,
+     brackets re-balanced, no line break inside an inline formula,
+     the plan box kept on one page.  (§9 "RTL PASS - THE CASES THE
+     FIRST VERSION GOT WRONG", tools note in 2., 2 checklist lines)
+ Changes in rev D (vs rev C):
+   - NEW: RTL IS A BUILD STEP, NOT A PROOFREADING STEP. An inline
+     formula inside a Hebrew sentence must be ONE bidi isolate, or
+     its <sub>/<sup> tags split it and the pieces come out reversed.
+     Includes the build pass, the container rules, and three
+     checklist lines.  (§9)
+ Changes in rev C (vs rev B):
+   - NEW: BIG OPERATORS MUST MATCH THE CONTENT. An integral (or sum
+     or product) standing in front of a tall operand is drawn at that
+     operand's height, not at text size. Includes the CSS class, the
+     automatic build step that applies it, and a checklist line.  (§9)
+ Changes in rev B (vs rev A):
+   - The plan is now CHRONOLOGICAL (א, ב, ג). The old
+     "התוכנית - מהסוף להתחלה" is retired.  (§2.d)
+   - NEW: a green TARGET BOX, "what exactly are we computing"
+     (symbol / meaning / unit), before the plan and at the top of
+     every sub-question. CSS + skeleton included.  (§2.d2)
+   - Golden rules 7-8 and 4 new checklist lines enforce both.
+ If an older copy of this file is in another course folder, check its
+ prefix: rev A predates the chronological plan and the target box,
+ rev B predates the big-operator rule, rev C predates the RTL build
+ pass, rev D has the first (leaky) version of that pass, rev E misses the
+ cases in §9 "RTL PASS - MORE CASES", rev F misses §2.j, §11 and the
+ "RTL PASS - REV G CASES" - replace it.
+ A course-specific copy (e.g. "... - semiconductors.txt") keeps its own
+ section S on top of the general text: update the general part only.
+=====================================================================
+
+TOOLS USED TO PRODUCE THE SOLUTIONS (Windows 11)
+---------------------------------------------------------------------
+Install once; versions are the ones that were used and worked.
+
+ 1. MiKTeX (LaTeX distribution) - for the LaTeX documents
+    (the "must know by heart" cheat sheet, Hebrew/RTL).
+      install:  winget install --id MiKTeX.MiKTeX --silent
+                  --accept-package-agreements --accept-source-agreements
+      binaries: C:\Users\<user>\AppData\Local\Programs\MiKTeX\miktex\bin\x64\
+                (xelatex.exe is NOT on PATH - call it by full path)
+      enable on-demand package install (once):
+                initexmf --set-config-value="[MPM]AutoInstall=1"
+      compile:  xelatex -interaction=nonstopmode -halt-on-error file.tex
+                Run it TWICE. Success = the line
+                "Output written on file.pdf (N pages)".
+      Engine:   XeLaTeX only (pdflatex cannot do Hebrew).
+      Packages: fontspec, polyglossia (\setdefaultlanguage{hebrew}),
+                amsmath, amssymb, geometry, xcolor.
+      Ignore:   "major issue: So far, you have not checked for MiKTeX
+                updates" (harmless warning on every run).
+      Do NOT use tcolorbox with polyglossia/bidi: it compiles with no
+                error but silently deletes everything after the box.
+                Build boxes with \fcolorbox + minipage instead.
+
+ 2. Python 3 (used: 3.14, run with the "py" launcher, not an msys
+    "python") + packages:
+      py -m pip install pymupdf matplotlib numpy
+      - pymupdf (used 2.0): render each PDF page to PNG for the
+        visual QA check; read/inspect PDFs (formula sheets, answer
+        keys).
+      - matplotlib (used 3.11) + numpy (used 2.5): schematic graphs as PNG. Hebrew
+        labels: this matplotlib already lays Hebrew out right-to-left,
+        do not reverse strings manually; use fontname="Arial".
+      - Put Hebrew text in .py script files (UTF-8), not in inline
+        "py -" heredocs (string matching silently fails there).
+      - Console printing of Hebrew may crash (cp1252): set
+        PYTHONIOENCODING=utf-8 or don't print Hebrew.
+      - Run the per-question build scripts with -B (no __pycache__
+        folders inside OneDrive), never with -I: -I removes the
+        script's own folder from sys.path, so "from exam_cfg import *"
+        fails.
+      - Many questions? Build them in parallel, one background job per
+        exam, each browser run with its own fresh --user-data-dir.
+
+ 3. Microsoft Edge (already installed with Windows) in headless mode
+    - turns the HTML solution into a PDF:
+      "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+         --headless --disable-gpu --no-sandbox --no-pdf-header-footer
+         --user-data-dir=<a temp folder>
+         --print-to-pdf=<out.pdf>  file:///<path to file.html>
+      (Google Chrome works the same way.)
+
+ 4. Fonts (come with Windows): David (Hebrew serif body text),
+    Arial (Hebrew in graphs), Cambria Math / Times New Roman (math).
+
+ 5. Shell: PowerShell or Git Bash, to run the commands above.
+
+Pipeline summary:
+  exam solution:  HTML + CSS  --(Edge headless)-->  PDF
+                  graphs: Python/matplotlib --> PNG embedded in HTML
+  cheat sheet:    .tex  --(XeLaTeX x2)-->  PDF
+  QA (both):      PDF --(pymupdf)--> PNG per page --> look at every page
+
+
+0. WHO THIS IS FOR / WHY
+---------------------------------------------------------------------
+The reader has significant attention/focus difficulties (ADHD).
+The goal is NOT a short or elegant solution. The goal is a solution
+that can be followed one very small step at a time, without holding
+anything in your head. Length and repetition are deliberate.
+
+Golden rules (if you remember nothing else):
+  1. Every step starts from a formula exactly as it appears on the
+     course's NUMBERED formula sheet, shown in a "formula card".
+  2. Repeat the formula card every time the formula is used.
+  3. Every symbol gets its unit, every time.
+  4. Tiny steps: one operation per line. Never collapse algebra,
+     substitutions, integrals or derivatives into one line.
+  5. Never shorten by pointing elsewhere ("same as question 2",
+     "see above"). Every solution is fully self-contained. This holds
+     for the data too: when the exam itself says "the same system as
+     question 16", write "the system of question 16 in the exam; its
+     data, repeated here: ..." and list every value. (The QA script
+     flags "כמו בשאלה", "ראו למעלה", "כמו בסעיף הקודם".)
+  6. Use one fixed method per question type, the same every time.
+  7. Say WHAT is being computed before computing it: every sub-question
+     opens with a green target box (symbol / what it means / unit).
+  8. Keep the order of the exam. The plan and the write-up both run
+     א, ב, ג. Never make the reader jump backwards.
+
+
+1. PRECONDITION: A NUMBERED FORMULA SHEET
+---------------------------------------------------------------------
+- The course's official formula sheet must have a number on every
+  formula (add red numbered boxes in the margin if the original
+  sheet has none). Solutions cite formulas by these numbers.
+- If the official sheet changes, renumber it and re-cite every
+  existing solution against the new numbers.
+- Quote formulas EXACTLY as printed. If the solution needs more than
+  what is printed (e.g. multiplying a per-unit-area quantity by an
+  area A), do NOT silently add it inside the card. Show the card as
+  printed, then add a separate note box explaining the extension and
+  why (e.g. "formula 40 is capacitance per unit area [F/cm^2];
+  like j = sigma*E is a current density, multiply by A to get the
+  total"). Check every formula for "per unit" meaning (density,
+  concentration, per area/volume) before multiplying by geometry.
+
+
+2. DOCUMENT STRUCTURE (per exam question, one PDF)
+---------------------------------------------------------------------
+  a. Title block
+     "פתרון מלא - שאלה N", subtitle: course name/code, lecturer,
+     exam session (moed), date, points. A line saying the solution
+     is built only from the course's numbered formula sheet.
+
+  a2. The original question, as a screenshot (צילום מהטופס)
+     Right after the title block, BEFORE "the data", paste a
+     high-quality screenshot of the whole question exactly as it is
+     printed on the exam form. It is an addition, not a replacement:
+     "the data" section is still written out in full after it.
+
+  b. The data (הנתונים)
+     Restate all given values with units, and the point breakdown
+     of each sub-question.
+
+  c. How this solution is built (איך בנוי הפתרון)
+     A short paragraph explaining the method: every step opens with
+     a numbered formula card, only then substitution.
+
+  d. The plan, CHRONOLOGICAL (התוכנית - כרונולוגית, לפי סדר הסעיפים)
+     Superseded the old "from the end to the start" plan on 2026-11-17
+     at the user's explicit request: a plan whose order differs from the
+     order the solution is written in makes them lose the thread
+     ("אני מתבלבל כשהסדר משתנה"). Reference implementation: 2007 Q3.
+     - Walk the sub-questions in the exam's own order: א, then ב, then ג.
+       Never open the plan with the last sub-question.
+     - It IS allowed - and wanted - to plan sub-question א so that it
+       also produces what ב and ג will need. Say so at the point where
+       the quantity is computed ("these two numbers are also answers for
+       the next sub-questions"), and in the later sub-question open with
+       "על בסיס מה שכבר חישבנו בסעיף א'" instead of recomputing.
+     - Close the plan with a short paragraph explaining why the early
+       sub-question is arranged that way.
+
+  d2. TARGET BOX - what exactly are we computing (תיבה ירוקה)
+     Requested 2026-11-17: "זה מפקס אותי קודם כל מה רוצים לחשב."
+     A green `.target-box` appears TWICE over the document:
+       * once right before the plan, listing every quantity in the whole
+         question, with a סעיף column;
+       * again at the top of EVERY sub-question, right after that
+         sub-question's exam screenshot and before its roadmap.
+     Columns: הסימן | מה זה בדיוק | יחידה. One row per quantity.
+     - The unit column is mandatory and never empty; use "—" only for a
+       non-numeric deliverable such as a sketch.
+     - "מה זה בדיוק" is a sentence a reader with no background can read,
+       not a restatement of the symbol.
+     - Add a short warning line for symbols that are easy to confuse
+       (e.g. N_D is a dopant concentration, not a carrier concentration).
+     - If the sub-question leans on earlier results, state them with
+       their values in the box ("על בסיס מה שכבר חישבנו בסעיף א'").
+
+     Ready-made CSS (paste into the <style> block):
+
+       .target-box { background:#f1f8f2; border:1.6px solid #2e7d4f;
+         border-radius:6px; padding:0; margin:12px 0;
+         page-break-inside:avoid; }
+       .target-box > .head { background:#2e7d4f; color:#fff;
+         font-size:12px; font-weight:bold; padding:4px 12px; }
+       .target-box > .body { padding:8px 12px; }
+       table.targets { border-collapse:collapse; margin:4px auto;
+         font-size:12px; direction:rtl; width:97%; }
+       table.targets th, table.targets td { border:1px solid #b9d6c4;
+         padding:5px 10px; text-align:center; vertical-align:middle; }
+       table.targets th { background:#e2f0e7; color:#1d5635; }
+       table.targets td.sym { font-family:"Cambria Math",Cambria,serif;
+         font-style:italic; font-size:14px; width:15%;
+         white-space:nowrap; }
+       table.targets td.unit { font-family:Consolas,monospace;
+         font-style:normal; white-space:nowrap; width:18%; }
+       table.targets td.what { text-align:right; }
+
+     Skeleton:
+
+       <div class="target-box">
+       <div class="head">מה בדיוק מחשבים בסעיף א'</div>
+       <div class="body">
+       <table class="targets">
+       <tr><th>הסימן</th><th>מה זה בדיוק</th><th>יחידה</th></tr>
+       <tr><td class="sym">n</td><td class="what">...</td>
+           <td class="unit">cm<sup>&minus;3</sup></td></tr>
+       </table>
+       <p style="margin:6px 0 0 0"><b>שים לב:</b> ...</p>
+       </div>
+       </div>
+
+     For the document-wide box, add a first <th>סעיף</th> column.
+     Number RANGES inside a Hebrew sentence ("שלבים 1-4") must be
+     wrapped in <bdi dir="ltr"> or bidi prints them reversed ("4-1").
+
+  e0. Each sub-question opens with its own screenshot
+     After "the plan", when the solution of sub-question k starts:
+     heading of sub-question k, then a screenshot of ONLY what that
+     sub-question asks (cropped from the exam form), then the solution.
+     The reader sees exactly what is asked before any work starts.
+     (How to make the screenshots: see section 9.)
+
+  e. Steps: "שלב N - <title>"
+     - ROADMAP FIRST for any sub-question with several stages
+       (approximations, limiting cases, two methods...). Before the first
+       stage, a box with:
+         * the definition of the key variable, as a table:
+           case | what the problem says in words | what it means for the
+           variable | the result we want to reach
+           (e.g. narrow diode: w << L -> z = w/L << 1 -> coth z ~ 1/z);
+         * a numbered map of the stages ("stage 1: ..., stage 2: ..."),
+           saying which stages are pure math and where we return to the
+           physics.
+       Then every stage heading carries a line
+         "> you are here: stage k of N - <name> - <goal of this stage>"
+       placed INSIDE the heading so it can never be separated from it.
+     - Optional one-sentence "what is this physically" (מה זה בכלל)
+       before every new concept.
+     - Formula card (see section 3).
+     - Substitution and calculation in tiny steps (section 4).
+     - Unit check of the result.
+     - Final results of each sub-question in a green result box.
+
+  f. Graph (if asked): see section 7.
+
+  g. What earns points (מה מזכה בניקוד)
+     Short note tied to the exam's own point breakdown: which steps
+     and which final numbers/units the grader looks for.
+
+  h. Summary of formulas used (סיכום השליפה מהדף)
+     List every formula-sheet number used, and for what.
+
+  i. Check against the official answer key
+     State whether the final number matches (or explain the rounding
+     difference). Answer keys can contain typos: trust the method and
+     the problem's own givens. Note any discrepancy explicitly.
+
+  j. MULTIPLE-CHOICE ("AMERICAN") QUESTIONS (rev G, 2026-12-08)
+     Everything above still holds (screenshot, data with units, target
+     box, cards, tiny steps). In addition:
+     - The screenshot shows the stem AND the answer options.
+     - Solve it as an open question first. Only at the end compare with
+       the options: the box of the chosen option says why it is right,
+       and EVERY other option gets one line saying why it is wrong
+       (the wrong options are the typical mistakes - that is the
+       lesson).
+     - Add the quick sanity checks an exam-taker can do in seconds
+       (the area under a PDF is 1, a CDF never decreases, a variance is
+       never negative, |ρ| <= 1, a covariance matrix is symmetric with a
+       non-negative diagonal) and say which option each check removes.
+     - "מה מזכה בניקוד": all or nothing for the marked answer; say if the
+       form has negative marking or not (read it from the cover).
+     - If the exam prints no points, write "המבחן לא מציין ניקוד" -
+       never invent points.
+     - If a published form always has the same correct letter (some
+       answer-key forms put the right answer at "א" every time), say so
+       in the key box, and still derive the answer independently.
+     - A "theory" form whose key is highlighted in the document: solve
+       first, then compare with the highlight; a wrong highlight is
+       reported with the reason.
+     - A scatter-plot / graph question: crop the figure, and explain what
+       in the picture decides the answer (trend, symmetry, how the
+       spread changes with x), using the course's definitions.
+
+
+3. THE FORMULA CARD (the core element)
+---------------------------------------------------------------------
+Every time a formula is used, show a bordered box containing:
+  - Header bar: the formula sheet name + a badge "נוסחה N".
+  - The formula itself, exactly as printed on the sheet.
+  - A one-line caption: what the formula gives.
+  - A legend table with three columns, one row per symbol:
+        Symbol | Unit [in brackets] | Meaning (+ given value)
+    Example row:  D_p | [cm^2/s] | hole diffusion coefficient
+    Every symbol gets a unit, even "obvious" ones. Dimensionless
+    symbols say "(dimensionless)".
+  - If the printed formula needs interpretation (per unit area,
+    which variable means what, sign conventions), a note box right
+    after the legend, BEFORE the first substitution.
+
+Repeat the full card on every use of the formula, including inside
+the same solution. Never write "using formula 24 from before".
+
+
+4. HOW TO SHOW THE WORK ("tiny steps")
+---------------------------------------------------------------------
+- One operation per line: substitute, then multiply the numerator,
+  then compute the denominator, then divide, then take the root.
+  Label them: "Step 2 - the numerator, one factor at a time".
+- Unit conversions are their own step (e.g. m -> cm, and powers:
+  1 m^2 = 10^4 cm^2, 1 m^-3 = 10^-6 cm^-3).
+- Powers of ten: show how they are handled (e.g. to take a square
+  root of 10^-17, rewrite as 17.577 x 10^-18 first).
+- Integrals and differential equations get maximum granularity:
+  write the equation, integrate once (show the constant), integrate
+  again (show the constant), then find each constant in its own
+  sub-step, one condition per sub-step.
+- Derivatives: differentiate term by term, each term on its own line.
+- After every result: a unit check (substitute units only and
+  simplify them to the expected unit).
+- Explain notation that can confuse: e.g. different letters for the
+  same thing (n = e = electron, p = h = hole), or a subscript that
+  means "which particle" in one place and "which side" in another.
+
+
+5. TRANSLATING THE WORDS INTO MATH (boundary / given conditions)
+---------------------------------------------------------------------
+Exam questions usually do NOT state the conditions explicitly
+(e.g. only "a pn junction" is given). The solution must include a
+step that translates the verbal problem into mathematical conditions:
+  1. Open with the LECTURER'S EXACT QUOTES (from the lecture notes or
+     the official solutions) that justify each condition, in a
+     distinct quote box with the source (file / page / equation
+     number). If the lecturer never justifies something in words,
+     say so honestly.
+  2. Then give the plain-language explanation.
+  3. A table:  what the problem says / what we know from theory
+               -> physical meaning -> mathematical condition.
+  4. A table:  condition -> which unknown constant it determines.
+  5. Facts not needed to find constants are kept as end-of-solution
+     checks (e.g. total potential drop = built-in voltage).
+Make clear what the student must simply remember for the exam
+(the conditions follow from the standard model, not from the text).
+
+
+6. ONE FIXED RECIPE PER QUESTION TYPE
+---------------------------------------------------------------------
+For every recurring question type, define a numbered recipe and use
+it identically in every exam, even when a shortcut exists.
+Example (pn junction, find E(x) and V(x) - Poisson):
+   1. Axes: x = 0 at the junction, edges -x_p and x_n.
+   2. Poisson equation + charge density on each side (cards).
+   3. Translate the problem into boundary conditions (section 5).
+   4. Integrate once -> dV/dx (constants C1, C3).
+   5. Integrate again -> V(x) FIRST (constants C2, C4).
+   6-9. Find one constant per step, one condition per step.
+  10. Final V(x) + check (V(x_n) - V(-x_p) = V_B).
+  11. Only then E = -dV/dx, term by term (repeat its card), with
+      checks (E = 0 at edges, continuity at 0, units).
+  12. Sketch.
+Write the recipe down once (in this file or a course note) and
+follow it.
+
+
+7. GRAPHS
+---------------------------------------------------------------------
+- Schematic (say "schematic, not to scale"), generated by code
+  (e.g. matplotlib) and embedded.
+- Label every special point and level with its formula AND value
+  (e.g. plateau "V(x_n) = +qN_D x_n^2/(2 eps) ~ +30/31 V_B").
+- Show differences with double arrows (e.g. V_B between plateaus);
+  never label a level with something it is not.
+- Show widths with arrows and slopes with labels
+  ("steep slope qN_A/eps", "gentle slope qN_D/eps").
+- Next to the graph, a short rule box: how to sketch this graph
+  without calculating (e.g. "lower doping -> farther edge, gentler
+  slope, larger |V|").
+- If a ratio is exaggerated/shrunk for visibility, say so.
+
+
+8. THE "MUST KNOW BY HEART" SHEET (personal cheat sheet)
+---------------------------------------------------------------------
+Separate from the official sheet: a living document of things to
+memorize (unit patterns, traps, sketching rules, notation).
+- Each item is a numbered box: memorize_1, memorize_2, ... never
+  renumber, never skip; new items get the next number.
+- Each item: title, "why this helps", the content in small steps,
+  a highlighted takeaway box, a worked example from a real exam.
+- When a rule is discovered while solving an exam, add it here AND
+  write it next to the relevant graph/step in the solution.
+
+
+9. FORMAT AND TECHNICAL RULES
+---------------------------------------------------------------------
+- Deliver as PDF. Long explanations with formulas/tables also go in
+  a PDF, not in chat text (chat mixes Hebrew RTL with math badly).
+- Source: HTML + CSS (RTL, Hebrew serif font), rendered to PDF with
+  headless Edge/Chrome:
+     msedge --headless --disable-gpu --no-pdf-header-footer
+            --print-to-pdf=<out.pdf> <file:///...html>
+  (LaTeX/XeLaTeX with polyglossia is used for the cheat sheet.)
+- Bidi (Hebrew + Latin/math):
+    * HTML: wrap every Latin/math token inside Hebrew text with
+      <bdi dir="ltr">...</bdi>; put equations on their own centered
+      LTR lines.
+    * LaTeX: avoid inline math at the start/end of a sentence or
+      inside parentheses; avoid a comma/period right after a Latin
+      letter; use display math; no Hebrew inside \text{} in math;
+      use \textenglish{} for Latin lists in titles.
+- Square roots: draw a real radical sign that stretches over the
+  whole expression (not just an overline).
+- BRACKET SIZE MUST MATCH THE CONTENT. Whenever parentheses,
+  brackets, braces or absolute-value bars contain something taller
+  than one line of text (a fraction, a sum of fractions, a root, a
+  power with a fraction, exp(...) of a fraction, coth(w/L), etc.),
+  the brackets must grow to the full height of what they enclose.
+  Small brackets around a tall fraction are WRONG (example of the
+  mistake: I0 = qAni^2 ( Dp/(Lp ND) coth(wn/Lp) + ... ) with normal-
+  size "(" next to two-level fractions).
+    * LaTeX: use \left( ... \right) (also \left[ \right],
+      \left\{ \right\}, \left| \right|). Every \left needs a matching
+      \right on the SAME line of the equation; for an invisible side
+      use \left. or \right. . For nested brackets, make the outer
+      ones visibly bigger, e.g. \Bigl( ... \Bigr) or
+      \biggl( ... \biggr) around inner \left( \right).
+      Example:
+        I_0 = qAn_i^2\left(\frac{D_p}{L_pN_D}\coth\left(\frac{w_n}{L_p}\right)
+              +\frac{D_n}{L_nN_A}\coth\left(\frac{w_p}{L_n}\right)\right)
+      Use \dfrac inside tables/inline when the fraction must be full
+      size. Use \left/\right only around tall content; around plain
+      text keep normal brackets.
+    * HTML: do not type plain "(" next to a stacked fraction. Use a
+      stretching bracket element (an inline-flex span whose bracket
+      is scaled to the content height, or an SVG bracket like the
+      root sign), or at least enlarge the font-size of the bracket
+      characters to the fraction height. Check it in the rendered PDF.
+- BIG OPERATORS MUST MATCH THE CONTENT TOO (user flagged this
+  2026-11-17 on 2026 question 1, page 6: a text-size integral sign
+  standing in front of big brackets). This is the same rule as the
+  one above, applied to the operators that grow: the integral sign,
+  and likewise sum and product signs. Whenever the operand that
+  follows the operator is taller than one line of text - big
+  brackets, a fraction, a root - the operator is drawn at that
+  height. A text-size integral next to two-line brackets looks like
+  a typo and is the single most noticeable rendering defect, because
+  the eye compares the two symbols side by side.
+    * LaTeX: \int is already display-size inside \[ ... \]. Inside
+      inline math force it with \displaystyle, and never leave
+      \textstyle\int in front of a \frac or a \left( \right) group.
+    * HTML: the entity &int; alone renders at text size. Wrap it:
+         .bint { font-size:2.0em; line-height:0; vertical-align:middle;
+                 font-style:normal;
+                 font-family:"Cambria Math",Cambria,"Times New Roman",serif; }
+         <span class="bint">&int;</span>
+      2.0em matches a two-level fraction and the stretching brackets.
+      line-height:0 keeps it from opening up the line it sits on.
+    * Do NOT enlarge an integral whose operand IS one line
+      ("&int; a dx", "&int;C dx = Cx"): there it would look wrong in
+      the other direction. The test is the operand, not the operator.
+    * Limits (&int;<sub>p</sub><sup>n</sup> E dx) are left alone.
+    * Make the build do it, so it cannot regress and so new content
+      gets it for free. In the per-year build script, after the body
+      is generated and before it is wrapped in the HTML skeleton:
+         TALL = ('<span class="br"', '<span class="frac"',
+                 '<span class="sqrt"', '<span class="pw"')
+         def big_integrals(s):
+             for t in TALL:
+                 s = s.replace("&int;" + t,
+                               '<span class="bint">&int;</span>' + t)
+             return s
+         ...
+         body = big_integrals(body)
+         body = keep_headings(body)
+      Add every tall wrapper class the course's stylesheet uses to
+      TALL. Verify afterwards that
+      grep '&int;<span class="(br|frac|sqrt|pw)"' returns nothing.
+    * In the QA render, crop every page that contains an integral
+      (PyMuPDF: page.search_for("\u222b")) and look at it.
+- RIGHT-TO-LEFT IS A BUILD STEP, NOT A PROOFREADING STEP
+  (found 2026-11-17 while rebuilding the 2008 exam). In a Hebrew (RTL)
+  paragraph, "(-d_p)^2 = d_p^2" came out as "^2(d_p-)", "0<=x<=d_n"
+  came out as "0>=x<=d_n", and "|E|_max" came out as "E|max|". The text
+  in the source was right every time.
+
+  WHY. The bidi algorithm lays out RUNS, and a tag ends a run.
+  "0&le;x&le;d<sub>n</sub>" is not one run: it is "0<=x<=d", then a
+  tag, then "n", then a tag. Each piece is positioned on its own, and
+  in an RTL paragraph the FIRST piece goes RIGHTMOST - so the formula
+  is reversed. The same happens to a formula with no Hebrew in it at
+  all, when its CONTAINER is RTL (a table cell, a caption, a heading).
+
+  THE RULE. Every inline formula that can sit in RTL context must be
+  ONE bidi isolate: <bdi dir=ltr> ... </bdi> around the WHOLE formula,
+  tags included. Never wrap the pieces separately - two isolates
+  reorder exactly like two runs did.
+
+  * Do it in the BUILD, not by hand. Hand-wrapping is forgotten at the
+    next formula, and a hand-wrapped PART of a formula is worse than
+    none at all (it splits the formula again). The pass:
+      - walk the generated HTML, splitting on tags;
+      - treat <sub>, </sub>, <sup>, </sup> as part of the text, every
+        other tag as a boundary;
+      - inside each boundary-delimited buffer, take each maximal run of
+        non-Hebrew characters, trim the neutral characters at its edges
+        (space , . : ! ? ( ) em-dash en-dash) so they stay with the
+        Hebrew, re-balance a parenthesis that the trim split, and wrap
+        what is left in <bdi dir=ltr> if it still holds a letter or a
+        digit;
+      - run it BEFORE the "keep heading with next element" pass.
+    Reference implementation: bidi_math() in build2008.py.
+  * ";" MUST NOT be in the neutral set. It ends an HTML entity, and
+    trimming it turns "&mdash;" into a literal "&mdash" + ";".
+  * A Hebrew unit inside an LTR cell needs the mirror treatment:
+    "ללא יחידות" in a direction:ltr cell comes out with its words
+    reversed. Wrap it in <bdi dir=rtl>. Same for a Hebrew sentence
+    inside a green result box (give that box dir=rtl instead).
+  * Set the CONTAINER direction for anything that is pure maths: a
+    results table's cells, a "condition" column, a formula area. Two
+    sibling isolates inside an RTL cell still reorder; only direction
+    on the cell fixes an equation such as "V(x) = -<fraction>".
+  * NEVER put Hebrew words inside a formula area (.math-area). "(h,k,l)
+    = reduce (1/a,1/b,1/c) to integers" with the verbs in Hebrew will
+    scramble. Put the symbols in the formula and the words in the
+    caption.
+
+  HOW TO CHECK IT. Do not trust a screenshot read at page scale - at
+  that size a correct "7, 5" and a reversed "5 ,7" look the same, and
+  so do Hebrew letters that resemble Latin ones (מ/n, ל/l). Crop the
+  suspect line at >=300 dpi, or settle it from the coordinates:
+      for w in page.get_text("words"): print(w[0], w[4])
+  and read the x positions - the RIGHTMOST word is the FIRST word of
+  an RTL line.
+
+- RTL PASS - THE CASES THE FIRST VERSION GOT WRONG (rev E,
+  2026-11-24). Found while rebuilding 116 Random Signals questions
+  with the pass from build2008.py. Every case below was seen reversed
+  in a real PDF and confirmed from word x-positions, not guessed.
+  Reference implementation: bidi_math() / _wrap() / _isolates() in
+  sol_lib.py of the Random Signals exams (<exam>\מקור\build\).
+  * INLINE TAGS ARE NOT TEXT. While the pass runs, swap every inline
+    tag (<sub>, </sub>, <sup>, </sup>, the italic-variable tag) for a
+    private-use character (U+E001...) and swap it back at the end.
+    Otherwise the pass reads the tag's own letters and quote marks
+    (class="var") as formula text and cuts the tag in half.
+  * ITALIC LETTERS MUST NOT END A RUN. If an italic variable is a
+    <span>, every span ends a run, and S_Y(w) becomes three isolates
+    that come out reversed. Write italic variables with an inline
+    element that the pass treats like <sub> (we use
+    <var class="var">x</var>; var.var { font-family: inherit; }).
+  * NEVER CUT A <sub>/<sup> PAIR. A closing tag at the start of a
+    run, or an opening tag at its end, stays outside the isolate; a
+    fragment whose sub/sup tags do not balance is left alone.
+  * WHAT STAYS ON THE HEBREW SIDE (trimmed off the edges of a run):
+      - a geresh or a quote mark: "מועד ב'", "עמ' 2", the quotes
+        around "WSS" ( ' " ׳ ״ );
+      - a hyphen glued to Hebrew, before OR after the formula:
+        "ו-E", "ה-PDF", "X-ים", "n-ממדי". A minus after a space
+        ("ערך -5") stays with its number;
+      - a spaced dash " - " and a middle dot " · ";
+      - a relation sign at the edge: "גוזר = LTI", "|ρ| = 1 ⇔ קשר"
+        (= ≠ ≈ ≡ ⇒ ⇔ ↔ → ← and their entities). A formula never
+        starts or ends with one;
+      - a semicolon - but only a real one. The ";" that closes an
+        entity (&omega;) belongs to the entity.
+  * A LIST IS NOT ONE FORMULA. "נוסחאות 137, 109, 108",
+    "שלב 1, H(ω):", "מועד ב' · 24.02.2026 · 6 נקודות": as ONE LTR
+    isolate, a reader going right to left meets the items in reverse
+    order. Split the run into separate isolates at ", "  ". "  ": "
+    "; "  " · " and at a quote mark - only at bracket depth 0 and
+    outside sub/sup, so "N(0, 1)" and "[X(2) X(4)]" stay whole.
+    Exception: a run that sits wholly inside parentheses is one
+    formula, a pair or an interval: "(Z, X)", "(0, 1)".
+    (Inside an explicit LTR container or an L(...) wrapper the split
+    is harmless: the pieces are laid out left to right anyway.)
+  * BRACKETS. First give the formula back every ")" it opened - in a
+    loop, not a single if ("Var(S(t))" needs two). Then leave outside
+    the brackets that belong to the Hebrew sentence: "(ראו R(0))".
+  * THE OLD "1-" SPELLING. Text that was typed as "1-" so that RTL
+    would display "-1" now displays "1-". Type the number as
+    &minus;1 and let the pass place it. Search for it: a digit
+    followed by "-" and then a space, a quote, Hebrew or ")".
+  * NO LINE BREAK INSIDE AN INLINE FORMULA. A formula split over two
+    lines of a Hebrew paragraph cannot be read ("(x" on one line,
+    "≥ 0)" on the next). CSS: p bdi[dir=ltr], li bdi[dir=ltr],
+    td bdi[dir=ltr], .note bdi[dir=ltr], .caption bdi[dir=ltr]
+    { white-space: nowrap; }. Then check that no word is drawn
+    outside the page margins (PyMuPDF words with x0 < 30 or
+    x1 > page width - 30).
+  * KEEP THE PLAN BOX ON ONE PAGE (.box-plan
+    { page-break-inside: avoid; }): a plan split over a page break
+    loses the reader exactly where the order matters.
+  * A HEBREW WORD IN A UNIT CELL. "(חסר יחידות)" in an LTR legend /
+    target cell is wrapped in <bdi dir=rtl> with the Hebrew body font
+    (a monospace unit font spaces Hebrew letters apart). A bare "-"
+    in a unit cell is not a unit: write "(חסר יחידות)" for a
+    dimensionless number (rev F: "(שרטוט)" / "(תשובה מילולית)" for a
+    row that is not a quantity at all).
+  HOW TO CHECK, again: never from a page-scale screenshot. For each
+  exam read the SUBTITLE line and one line with a list of formula
+  numbers by word x-positions (rightmost word = first word).
+- RTL PASS - MORE CASES (rev F, 2026-11-25). Found when the rev E
+  pass was run on the 20 Semiconductors (Boris) solutions: a line-by-
+  line diff against the previous build showed ~1300 changed lines,
+  almost all of them fixes - and these regressions. Each was seen
+  reversed in a real PDF. Reference implementation: bidi_revE.py in
+  every <year>\מקור\ of the Semiconductors exams (prepare(),
+  _split_asides(), _mask_ltr_arrows(); the rev E functions in it are
+  copied verbatim from sol_lib.py).
+  * AN ENGLISH TITLE IS NOT A LIST. A quoted English title inside a
+    Hebrew sentence (מקור: Lembrikov, "Semiconductors 1. Test A
+    11.07.07. Solution") is prose. The rev E list-splitter cuts it at
+    ". " and ", " and the reader meets its pieces in reverse order.
+    BEFORE the pass, make every quoted Latin text that contains a
+    space ONE explicit <bdi dir=ltr>; the quote marks stay outside,
+    on the Hebrew side. Same for an unquoted name of three or more
+    capitalised words ("Schaum, Mathematical Handbook"). Inside that
+    explicit isolate the split is harmless.
+  * AN ASIDE IN PARENTHESES IS NOT PART OF THE FORMULA. "נוסחה 15
+    (Einstein)", "כפל ב-10^8 (Schaum 13.5: a^-p = 1/a^p)": as ONE
+    isolate the number sits at its left end, so the Hebrew reader
+    meets the aside first and the number last. Split an isolate
+    "<formula> (<aside>)" into two isolates when the part before is
+    a bare number, or the aside opens with a word (capital + 2 or
+    more letters). Leave "A (1 - x)" (a product) whole.
+  * A SMALL LTR BOX WITH A HEBREW WORD IN IT. A badge laid out LTR
+    (the Schaum badge) that holds Hebrew ("Schaum 21.5, עמ' 130")
+    detaches the geresh and swaps the order. Lay THAT box out RTL
+    (style="direction:rtl" on the element); a badge with no Hebrew
+    ("Schaum 16.1 · p.67") stays LTR.
+  * TARGET-TABLE CELLS ARE LTR. table.targets td.sym and td.unit get
+    direction:ltr (a list of symbols "Dn, Dp" must not be split into
+    RTL items). Hebrew inside them becomes its own <bdi dir=rtl> in
+    the Hebrew body font: only the parenthesis when the Hebrew is in
+    one ("I0 (רחבה)"), the whole cell otherwise.
+  * A DASH UNIT FOR SOMETHING THAT IS NOT A QUANTITY. "(חסר יחידות)"
+    is for a dimensionless NUMBER. A target row that is a sketch, a
+    verbal explanation or a decision has no unit at all: write
+    "(שרטוט)" or "(תשובה מילולית)" - "dimensionless" would be false
+    for a graph. Never a bare "-".
+  * ARROWS INSIDE LTR CONTAINERS ARE NOT MIRRORED. The reference
+    pass also turns an arrow in Hebrew text into its RTL twin
+    (⇒ -> ⇐, → -> ←), but it only recognises <bdi dir=ltr> as LTR.
+    An arrow inside a block that the STYLESHEET lays out LTR (.work,
+    .result-box, .math-area, LTR table cells) is read left to right
+    and must keep its direction: mask those arrows before the pass
+    and restore them after. Inside an explicitly RTL child of such a
+    block (a Hebrew verbal conclusion) it is Hebrew text again. A
+    sentence may then show → inside a formula and ← between Hebrew
+    words; that is correct, each reads in its own direction.
+  HOW TO FIND THEM: keep the previous PDFs, then diff the RTL word
+  order of every line (PyMuPDF words per line, sorted by -x0) between
+  the old and the new build, and look at random samples of the
+  changed lines as old-above-new crops. A new pass changes hundreds
+  of lines; the regressions cluster in English prose, parenthetical
+  asides and small LTR boxes.
+- RTL PASS - REV G CASES (2026-11-25, found while solving 37 open
+  exams and re-checking 116 multiple-choice questions; reference
+  implementation: _close_at_depth0(), _open_unclosed(), rtl_arrows()
+  in sol_lib.py of the Random Signals exams, folder _כלים_לפתרון).
+  * A ")" THAT CLOSES A HEBREW PARENTHESIS ENDS THE ISOLATE.
+    "(נוסחה 49), S_Y(ω) היא ..." must not become the one isolate
+    "49), S_Y(ω" - its brackets come out in the wrong order. Inside a
+    run, find a ")" or "]" that closes a bracket opened BEFORE the run
+    (depth goes below 0); when there is formula text on both sides,
+    split the run there and wrap each part separately.
+  * A "(" THAT OPENS A HEBREW PARENTHESIS IS NOT PART OF THE NUMBER
+    BEFORE IT. "לפי נוסחה 46 (S היא התמרת פורייה של R)" must not become
+    the isolate "46 (S". Find the outermost "(" / "[" that is not closed
+    inside the run; with formula text on both sides, wrap the part
+    before it and the part after it separately and leave the bracket
+    itself on the Hebrew side.
+  * AN ARROW BETWEEN TWO HEBREW PHRASES POINTS BACKWARDS. "⇒" and "→"
+    are not mirrored by the bidi algorithm. In Hebrew text (outside the
+    LTR isolates) turn them into "⇐" / "←", or write "ולכן". Inside an
+    LTR formula they keep their direction (see rev F).
+  * VECTORS ARE NEVER <u>. An underline tag ends a run, so "E[<u>Y</u>]"
+    is cut into "E[", "Y", "]" and comes out reversed. Underline a
+    vector with the combining low line U+0332 (&#818;) INSIDE the
+    variable element: <var class="var">X&#818;</var>.
+  * A CONDITION NUMBER INSIDE A CARD KEEPS BOTH BRACKETS. A sheet typed
+    in an RTL word processor may print "(1" where "(1)" was meant. In the
+    card's LTR formula area write "(1)" and "(2)", each condition on its
+    own line - the missing bracket is a print artifact, not content.
+  HOW TO CHECK: the QA script below reports an isolate whose brackets
+  do not balance, or whose ")" comes before its "(" ("49), S(ω").
+- THE LAST PAGE NEVER HOLDS ONLY THE FOOTER (rev G). Chrome ignores
+  "keep with next" when the last block fills a page exactly, so the
+  footer line can land alone on an empty page. Wrap the last box (the
+  official-key check, else the twin note) together with the footer in
+  one non-breaking block (.keep { break-inside: avoid; }).
+- NO EMOJI SYMBOLS (rev G). Chrome draws ✔ ✘ ✅ (colour emoji) as
+  Type 3 font glyphs; Acrobat then warns "Cannot extract the embedded
+  font 'T3Font_1'. Some characters may not display or print correctly"
+  - harmless, but alarming. Write the words ("נכון" / "שגוי"), or a
+  plain-text symbol from a normal font (✓ / ✗ in Segoe UI Symbol,
+  followed by U+FE0E so it is not drawn as an emoji). Do not put emoji
+  in file names either: a file name quoted in the text brings it back.
+- AUTOMATIC QA AFTER EVERY BUILD (rev G). A script (reference:
+  qa_open.py in _כלים_לפתרון) reads every question PDF and its HTML
+  source and reports, per question: words drawn outside the margins;
+  a last page holding only the footer; isolates with unbalanced or
+  misordered brackets; an integral in front of a tall operand that was
+  not enlarged; an arrow between Hebrew phrases; leftovers ("TODO",
+  "???") and back references ("כמו בשאלה", "ראו למעלה"); an empty unit
+  cell; a missing image; no target box; no exam screenshot. It must
+  report 0 before delivery. It does not replace looking at every page.
+- A TOOL FIX REACHES EVERY EXAM (rev G). When the shared build library
+  is fixed, each exam's own copy is replaced only if it differs from
+  the new one in the fixed definitions alone (compare definition by
+  definition, e.g. with Python's ast); a copy with any other local
+  change is reported, not overwritten. Then rebuild every question,
+  re-merge, re-run the QA script (reference: rebuild_finished.py).
+- EXAM SCREENSHOTS (sections 2.a2 and 2.e0):
+    * Crop from the original exam PDF, never retype or redraw it. If
+      the exam text is vector (selectable), render the clip at 400 dpi
+      (PyMuPDF: page.get_pixmap(dpi=400, clip=Rect(x0,y0,x1,y1),
+      colorspace=csGRAY)). If it is a scan, crop the embedded image at
+      its native resolution; never upscale a low-resolution render.
+    * Find the clip coordinates from the text-line positions
+      (page.get_text("dict") -> line bboxes): one crop for the whole
+      question (with its title line), one per sub-question.
+    * Trim each crop to the ink + small padding, and set the displayed
+      width as a percentage of the full-question crop's width, so the
+      text has the SAME size in every screenshot (a one-line
+      sub-question must not look zoomed in).
+    * Show it in its own box with a header like "מה מבקשים בסעיף k -
+      בדיוק כמו בטופס" and a badge "מהמבחן המקורי", in a neutral color
+      (grey) that is different from the formula cards, aligned right.
+    * Keep the sub-question heading and its screenshot in one
+      non-breaking block, so the heading is never alone at a page end.
+    * Save the images in <year>/מקור/ (e.g. exam2007_q2_full.png,
+      exam2007_q2_s1.png ...).
+- BRACKETS MUST NOT TOUCH THE LETTER BEFORE THEM (user flagged this
+  2026-11-15 on "E[ ... ]"). An italic letter leans to the right, past
+  its own box, so a stretching bracket placed right after it (E, Var,
+  Cov...) draws its top/bottom ticks over the letter. HTML fix: give
+  italic variables a little right padding (.var {padding-right:.09em})
+  and give stretching brackets a left margin (.sq {margin-left:4px},
+  .br {margin-left:2px}). In the QA render, zoom (250 dpi) on every
+  "E[", "Var[", "Cov(" next to a tall bracket.
+- If Edge headless prints nothing (it fails silently while Edge is
+  half-way through an update: two version folders under
+  ...\Edge\Application\), print with Chrome the same way
+  ("C:\Program Files\Google\Chrome\Application\chrome.exe"), and give
+  every browser run its own fresh --user-data-dir.
+- EXAM SCREENSHOTS KEEP ONE TEXT SIZE (added 2026-11-15). A crop is
+  trimmed to its ink, so a narrow question shown at a fixed 96% width
+  comes out with huge letters. Scale each crop by its ink width:
+  width% = min(96, 96 * ink_px / full_line_px), where full_line_px is
+  the width of a full text line at the same dpi (x 40..585 pt at
+  400 dpi = 3028 px). A question that runs over a page break is cut
+  in pieces (one per page) and stacked, right-aligned, into one image.
+- NO MIXED HEBREW + MATH IN PLOT LABELS (added 2026-11-15).
+  Matplotlib reorders a label like "התחום 0<y<x<1" into "y<x<1>0".
+  Every plot label/title/annotation is either all-Hebrew or all-math
+  ("0 < y < x < 1", "τ = 2"); the Hebrew explanation goes in the HTML
+  text around the image. Same for inline math inside a Hebrew <p>: a
+  matrix (or any table-like math) never goes inline; put it on its
+  own line in a work block.
+- In the QA render, explicitly look at every bracket around a
+  fraction, every root sign, and every fraction bar.
+- Page breaks: keep each heading together with its formula card
+  (wrap them in one non-breaking block); never leave a heading at
+  the bottom of a page.
+- QA before delivering: render EVERY page to an image and look at
+  it: overlapping text, scrambled RTL/LTR order, broken symbols
+  (roots, fractions), orphaned headings. Fix and re-render.
+- Files per question:
+     <year>/שאלה-N-פתרון.pdf           (the deliverable)
+     <year>/פתרון מלא - כל המבחן (שאלות 1-N).pdf
+                                        (all questions of the exam in one
+                                         file, with a bookmark per
+                                         question; rev G)
+     <year>/מקור/שאלה-N-פתרון.html     (source that rebuilds the PDF)
+     <year>/מקור/שאלה-N-פתרון.md       (plain content transcript)
+     <year>/מקור/<graph scripts and images>
+
+
+10. CHECKLIST BEFORE SAYING "DONE"
+---------------------------------------------------------------------
+ [ ] Target box before the plan (all quantities, with a סעיף column)
+     AND at the top of every sub-question. Unit filled in on every row.
+ [ ] The plan runs in the exam's order (א, ב, ג), not backwards.
+ [ ] A quantity computed early and reused later is flagged where it is
+     computed, and the later sub-question opens with
+     "על בסיס מה שכבר חישבנו בסעיף ...".
+ [ ] Every formula used has a full card (number, formula as printed,
+     caption, legend with units) - repeated at every use.
+ [ ] No step skips an operation; integrals/derivatives fully expanded.
+ [ ] No "see above" / "same as another question".
+ [ ] Verbal problem translated into conditions, lecturer quotes first.
+ [ ] Same recipe as other questions of this type.
+ [ ] Unit check on every result; final results in result boxes.
+ [ ] Matches the official answer (or difference explained).
+ [ ] Graph labeled correctly, with rule box.
+ [ ] Grading note + summary of formulas used.
+ [ ] Brackets around fractions/roots are as tall as their content.
+ [ ] Every integral (sum, product) in front of a fraction, a root or
+     big brackets is drawn at that height; the ones in front of
+     single-line content stayed small.
+ [ ] Every inline formula inside a Hebrew sentence is ONE <bdi dir=ltr>
+     isolate, applied by the build - not by hand, and never around only
+     part of a formula.
+ [ ] Every maths-only container (results table cells, condition column,
+     formula area) carries its own direction:ltr; every Hebrew unit or
+     sentence inside an LTR box is wrapped in <bdi dir=rtl>.
+ [ ] No Hebrew words inside a .math-area; the words are in the caption.
+ [ ] The suspect lines were checked at >=300 dpi or by word x-positions,
+     not by reading a full-page screenshot.
+ [ ] rev E edge cases come out right: the subtitle line ("מועד ב' ·
+     date · N נקודות"), a list of formula numbers, a "ו-X" / "X-ים"
+     hyphen, a "גוזר = LTI" relation sign - read by word x-positions.
+ [ ] rev F cases come out right: an English title in a citation,
+     "נוסחה 15 (Einstein)", a Hebrew word in a badge or in a sym/unit
+     cell, no bare "-" unit, an arrow in a .work line; and the line
+     diff against the previous build was sampled visually.
+ [ ] No inline formula broken over two lines, and no word drawn
+     outside the page margins.
+ [ ] Screenshot of the full question before "the data", and a
+     screenshot of each sub-question at the start of its solution,
+     sharp, same text size, heading + screenshot on the same page.
+ [ ] rev G cases come out right: "(נוסחה 49), X" and "נוסחה 46 (S ...)"
+     keep their brackets on the right side, no arrow points backwards
+     between Hebrew phrases, no <u> around a vector.
+ [ ] The QA script reports 0 for this exam; the merged file is rebuilt.
+ [ ] The last page is not just the footer; no emoji symbols.
+ [ ] Multiple-choice: the chosen option is derived, and every other
+     option has a line saying why it is wrong; no invented points.
+ [ ] Every page rendered and visually checked.
+
+
+11. DOCUMENTS BUILT ON TOP OF THE SOLUTIONS (rev G, 2026-12-08)
+---------------------------------------------------------------------
+Breakdowns ("what repeats, what to practise"), practice marathons (one
+question type across several exams), the numbered formula sheet, and a
+folder of everything packed to share.
+- EVERY COUNT FROM THE DATA. Keep a catalog with one row per
+  sub-question (exam, question, sub-question, points, type,
+  difficulty, answer, notes) and compute every number in the document
+  from it. A builder that reads the catalog must never write it.
+- HEADER AND FOOTER ON EVERY PAGE. Header: the document's title and
+  the course (name + number). Footer: "עמוד X מתוך Y". With headless
+  Chrome 131+ use CSS page-margin boxes:
+     @page { margin-top: 19mm; margin-bottom: 19mm;
+       @top-center { content: "<title>   ·   <course>";
+                     font-family: Arial; font-size: 8.5pt; }
+       @bottom-center { content: "עמוד " counter(page) " מתוך "
+                        counter(pages); font-family: Arial;
+                        font-size: 8.5pt; } }
+  Page 1 also says "תאריך עדכון אחרון: <dd.mm.yyyy>", computed at build
+  time.
+- POINTS NEXT TO EVERY REFERENCE. "2016 א ב ש1א (10 נק')": a whole
+  question gets the question's points, a sub-question its own; when
+  the exam prints only the question's points: "(? מתוך 30)". The
+  parenthesis is its own element so the bidi pass never glues it to
+  the reference.
+- LINKS TO THE SOLUTIONS. Every exam reference is a link to that
+  question's solution PDF, opened at the page where the referenced
+  sub-question starts (find its heading "סעיף X' —" in the PDF; fall
+  back to "מה מבקשים בסעיף X"; for a whole question, page 1). How:
+    * in the HTML: <a href="file:///<absolute path>#page=N">;
+    * after printing, rewrite each link with PyMuPDF into a GoToR
+      action with a RELATIVE path (relative to the document's own
+      folder) and /D [page /XYZ 0 <y of the heading> 0];
+    * write the file name as a PDF text string (UTF-16BE) in /F and
+      /UF - PyMuPDF writes raw UTF-8, which breaks Hebrew names;
+    * set /NewWindow true, so the document stays open in Acrobat when
+      the solution opens;
+    * a reference must not break across two lines (white-space:nowrap).
+  The links work wherever the document sits next to the year folders,
+  also after the folder is zipped, sent and unzipped. Acrobat shows a
+  security prompt with the RESOLVED absolute path - that is normal; the
+  stored path is relative. Inside a ZIP (not extracted) links do not
+  open. Check after every build: every link's file exists relative to
+  the document, and its page number exists in that file.
+- THE NUMBERED FORMULA SHEET gets a red footer on every page:
+  "עמוד X מתוך Y · <course + number> · מרצה: <lecturer> · תאריך עדכון
+  אחרון: <date>", same red as the number badges. Always rebuild from
+  the CLEAN sheet (number it, then add the footer), so the footer is
+  never drawn twice. Both versions get it: numbered, and numbered +
+  boxed.
+- A FOLDER TO SHARE. Copies only (nothing in the exam folders moves):
+  per exam the original form + the solution PDFs (images re-encoded at
+  150 dpi / JPEG 80 - about 4x smaller, still sharp); at the root the
+  breakdown, the marathon (built so its links point inside the folder),
+  the numbered sheet(s), the syllabus, and a short "קרא אותי". Zip it,
+  test the ZIP, and re-check the links inside the extracted folder.
+  To keep a shared link, upload the new ZIP OVER the same cloud file
+  (replace), do not upload a new one.
+=====================================================================
